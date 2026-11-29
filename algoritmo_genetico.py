@@ -24,6 +24,8 @@ class Individuo:
             else:
                 self.cromossomo.append("1")
 
+        self.avaliacao()
+
 
     def avaliacao(self):
         nota = 0
@@ -51,12 +53,13 @@ class Individuo:
         filhos[0].cromossomo = filho1
         filhos[1].cromossomo = filho2
 
+        filhos[0].avaliacao()
+        filhos[1].avaliacao()
+
         return filhos
 
 
     def mutacao(self, taxa_mutacao):
-        print("Antes %s" % self.cromossomo)
-
         for i in range(len(self.cromossomo)):
             if random() < taxa_mutacao:
                 if self.cromossomo[i] == "1":
@@ -64,8 +67,7 @@ class Individuo:
                 else:
                     self.cromossomo[i] = "1"
 
-        print("Depois %s" % self.cromossomo)
-        return self
+        self.avaliacao()
 
 
 class AlgoritmoGenetico:
@@ -73,25 +75,31 @@ class AlgoritmoGenetico:
         self.tamanho_populacao = tamanho_populacao
         self.populacao = []
         self.geracao = 0
-        self.melhor_solucao = None
+        self.melhor_individuo_global = None
 
 
     def inicializa_populacao(self, espacos, valores, limite_espacos):
         for i in range(self.tamanho_populacao):
             self.populacao.append(Individuo(espacos, valores, limite_espacos))
 
+        melhor = self.melhor_individuo_geracao_atual()
+        self.atualiza_melhor_individuo_global(melhor)
+
 
     def ordena_populacao(self):
-        self.populacao = sorted(self.populacao, key=lambda populacao: populacao.nota_avaliacao,
-                                reverse=True)
+        self.populacao = sorted(self.populacao, key=lambda individuo: individuo.nota_avaliacao, reverse=True)
 
 
-    def melhor_individuo(self, individuo):
-        if self.melhor_solucao is None or individuo.nota_avaliacao > self.melhor_solucao.nota_avaliacao:
-            self.melhor_solucao = individuo
+    def melhor_individuo_geracao_atual(self):
+        return max(self.populacao, key=lambda individuo: individuo.nota_avaliacao)
 
 
-    def soma_avaliacoes(self):
+    def atualiza_melhor_individuo_global(self, individuo):
+        if self.melhor_individuo_global is None or individuo.nota_avaliacao > self.melhor_individuo_global.nota_avaliacao:
+            self.melhor_individuo_global = individuo
+
+
+    def soma_avaliacoes_populacao(self):
         soma = 0
         for individuo in self.populacao:
             soma += individuo.nota_avaliacao
@@ -110,6 +118,49 @@ class AlgoritmoGenetico:
             i += 1
 
         return pai
+
+
+    def visualiza_geracao(self):
+        melhor = self.melhor_individuo_geracao_atual()
+        print("G:%s -> Valor: %s Espaço: %s Cromossomo: %s" % (melhor.geracao, melhor.nota_avaliacao,
+                                                               melhor.espaco_usado, melhor.cromossomo))
+
+
+    def algoritmo_genetico(self, taxa_mutacao, numero_geracoes, espacos, valores, limite_espacos):
+        self.inicializa_populacao(espacos, valores, limite_espacos)
+        self.visualiza_geracao()
+
+        for geracao in range(numero_geracoes):
+            soma_avaliacao = self.soma_avaliacoes_populacao()
+            nova_populacao = []
+
+            for individuos_gerados in range(0, self.tamanho_populacao, 2):
+                pai1 = self.seleciona_pai(soma_avaliacao)
+                pai2 = self.seleciona_pai(soma_avaliacao)
+
+                filhos = self.populacao[pai1].crossover(self.populacao[pai2])
+
+                filhos[0].mutacao(taxa_mutacao)
+                filhos[1].mutacao(taxa_mutacao)
+
+                nova_populacao.append(filhos[0])
+                if len(nova_populacao) < self.tamanho_populacao:
+                    nova_populacao.append(filhos[1])
+
+            self.populacao = list(nova_populacao)
+            self.visualiza_geracao()
+
+            melhor = self.melhor_individuo_geracao_atual()
+            self.atualiza_melhor_individuo_global(melhor)
+
+        print("\nMelhor solução -> G: %s Valor: %s Espaço: %s Cromossomo: %s" %
+              (self.melhor_individuo_global.geracao,
+               self.melhor_individuo_global.nota_avaliacao,
+               self.melhor_individuo_global.espaco_usado,
+               self.melhor_individuo_global.cromossomo))
+
+        return self.melhor_individuo_global.cromossomo
+
 
 
 if __name__ == '__main__':
@@ -140,15 +191,11 @@ if __name__ == '__main__':
 
     limite = 3
     tamanho_populacao = 20
-
+    taxa_mutacao = 0.01
+    numero_geracoes = 100
     ag = AlgoritmoGenetico(tamanho_populacao)
-    ag.inicializa_populacao(espacos, valores, limite)
-    for individuo in ag.populacao:
-        individuo.avaliacao()
-    ag.ordena_populacao()
-    ag.melhor_individuo(ag.populacao[0])
-    soma = ag.soma_avaliacoes()
-
-    for individuos_gerados in range(0, ag.tamanho_populacao, 2):
-        pai1 = ag.seleciona_pai(soma)
-        pai2 = ag.seleciona_pai(soma)
+    resultado = ag.algoritmo_genetico(taxa_mutacao, numero_geracoes, espacos, valores, limite)
+    for i in range(len(lista_produtos)):
+        if resultado[i] == '1':
+            print("Nome: %s R$ %s " % (lista_produtos[i].nome,
+                                       lista_produtos[i].valor))
