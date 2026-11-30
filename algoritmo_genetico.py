@@ -9,20 +9,25 @@ class Produto:
 
 
 class Individuo:
-    def __init__(self, espacos, valores, limite_espacos, geracao=0):
+    def __init__(self, espacos, valores, limite_espacos, geracao=0, cromossomo=None):
         self.espacos = espacos
         self.valores = valores
         self.limite_espacos = limite_espacos
         self.nota_avaliacao = None
         self.espaco_usado = None
         self.geracao = geracao
-        self.cromossomo = []
 
-        for i in range(len(espacos)):
-            if random() < 0.5:
-                self.cromossomo.append("0")
-            else:
-                self.cromossomo.append("1")
+        if cromossomo is None:
+            self.cromossomo = []
+
+            for i in range(len(espacos)):
+                if random() < 0.5:
+                    self.cromossomo.append("0")
+                else:
+                    self.cromossomo.append("1")
+
+        else:
+            self.cromossomo = cromossomo.copy()
 
         self.avaliacao()
 
@@ -48,13 +53,8 @@ class Individuo:
         filho1 = outro_individuo.cromossomo[0:corte] + self.cromossomo[corte::]
         filho2 = self.cromossomo[0:corte] + outro_individuo.cromossomo[corte::]
 
-        filhos = [Individuo(self.espacos,self.valores,self.limite_espacos,self.geracao + 1),
-                  Individuo(self.espacos,self.valores,self.limite_espacos,self.geracao + 1)]
-        filhos[0].cromossomo = filho1
-        filhos[1].cromossomo = filho2
-
-        filhos[0].avaliacao()
-        filhos[1].avaliacao()
+        filhos = [Individuo(self.espacos, self.valores, self.limite_espacos, self.geracao + 1, filho1),
+                  Individuo(self.espacos, self.valores, self.limite_espacos, self.geracao + 1, filho2)]
 
         return filhos
 
