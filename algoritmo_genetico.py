@@ -41,7 +41,7 @@ class Individuo:
                 soma_espacos += self.espacos[i]
 
         if soma_espacos > self.limite_espacos:
-            nota = 1
+            nota = 0
 
         self.nota_avaliacao = nota
         self.espaco_usado = soma_espacos
@@ -108,6 +108,9 @@ class AlgoritmoGenetico:
 
 
     def seleciona_pai(self, soma_avaliacao):
+        if soma_avaliacao == 0:
+            return int(random() * len(self.populacao))
+
         pai = -1
         valor_sorteado = random() * soma_avaliacao
         soma = 0
